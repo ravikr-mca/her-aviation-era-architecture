@@ -1,6 +1,6 @@
 # Her Aviation Era — Architecture & Engineering Deep Dive
 
-> **Live product:** [heraviationera.com](https://heraviationera.com) · ~150 active users · Solo-built and operated
+> **Live product:** [heraviationera.com](https://heraviationera.com) · growing paid + free membership base · Solo-built and operated
 >
 > The product source is private (it's a commercial SaaS), so this repo documents **how it's built** — the architecture, release engineering, security posture, and the AI-augmented workflow behind it — for anyone who wants to evaluate the engineering rather than take my word for it.
 
@@ -14,10 +14,13 @@ A full-stack SaaS platform coaching aspiring cabin crew end to end:
 
 - **Interview prep bank** — 150+ curated airline interview questions with model answers, taxonomy-tagged, freemium-gated
 - **Study hub & aspirant toolkit** — study modules plus 6 self-serve tools (eligibility checker, BMI, grooming, salary, aptitude, self-intro builder)
+- **Airline English assessment** — free diagnostic test plus a gated question bank
+- **Group Discussion prep** — dedicated content + pricing track for GD rounds
+- **Recruitment hub** — open-days calendar with free/gated alerts, airline profile pages, live hiring news
 - **Paid coaching bookings** — admin-managed availability slots, calendar integration, paid session checkout
 - **CV template store** and downloadable materials
-- **Member dashboard** — freemium tier gating across 15+ product surfaces
-- **Founder admin console** — user management, revenue KPIs (INR/USD split), purchase/booking insights, feedback outreach
+- **Member dashboard** — freemium tier gating across 15+ product surfaces, guided-journey onboarding, switchable themes (rose/sky/ace)
+- **Founder admin console** — user management, revenue KPIs (INR/USD split), purchase/booking insights, coupons & broadcast email campaigns
 
 Real product, real paying members, real production traffic — not a portfolio demo.
 
@@ -28,7 +31,7 @@ Real product, real paying members, real production traffic — not a portfolio d
 | Framework | **Next.js 16 (App Router) + React 19 + TypeScript** | One codebase for marketing site, member app, and admin; server components keep the data layer server-side |
 | Database & Auth | **Supabase (PostgreSQL + RLS + Auth)** | Postgres with Row-Level Security as the *primary* authorization layer, not an afterthought |
 | Hosting & CI/CD | **Vercel + GitHub Actions** | Preview deployments per branch; gated production migration job |
-| Payments | **Razorpay (INR) + PayPal + Stripe (USD)** | Multi-gateway, multi-currency billing with webhook-driven entitlements |
+| Payments | **Razorpay (INR) + PayPal (USD)** | Multi-gateway, multi-currency billing with webhook-driven entitlements; Stripe (USD) integration built and staged, pending gateway account approval |
 | Email | **Resend (SMTP for auth + transactional)** + Turnstile CAPTCHA & email validation to protect deliverability |
 | Analytics | **PostHog + Microsoft Clarity** behind a cookie-consent banner |
 | AI workflow | **Claude Code (Anthropic)** as an engineering partner across the entire SDLC — see below |
@@ -41,8 +44,7 @@ flowchart LR
     V -->|server components + route handlers| S[(Supabase Postgres\nRLS + Auth)]
     V --> P1[Razorpay]
     V --> P2[PayPal]
-    V --> P3[Stripe]
-    P1 & P2 & P3 -->|webhooks| V
+    P1 & P2 -->|webhooks| V
     V --> R[Resend SMTP]
     V --> A[PostHog / Clarity]
     GH[GitHub Actions] -->|gated migration job| S
@@ -79,7 +81,8 @@ main              ──► production (PROD db)
 ### Payments & monetization
 
 - Freemium model with tier gating across 15+ surfaces (content truncation, locked previews, upgrade prompts)
-- Three gateways, two currencies: Razorpay (INR), Stripe + PayPal (USD), each with webhook-driven fulfillment
+- Two gateways, two currencies today — Razorpay (INR), PayPal (USD) — each with webhook-driven fulfillment; a third gateway (Stripe) is built and staged
+- Unified orders/entitlements ledger with coupon codes and à-la-carte purchases, not just subscription tiers
 - Admin KPI dashboard reports revenue split by currency/gateway with GST-relevant timestamps
 
 ## The AI-augmented workflow
@@ -89,15 +92,18 @@ This entire product is built in **pair-engineering with Claude Code** — and th
 - Claude drives the full loop under my direction: branch → implement → migrate staging → verify on preview → PR → CI → in-chat approval → squash-merge → gated prod migration → tag + release
 - Every merge and every production DB change still requires **my explicit approval** — the human stays the gate
 - The workflow itself is codified in the repo (`CLAUDE.md` + governance docs), so the AI follows the same release rules a human teammate would
-- Net effect: one person ships at the cadence of a small team — nearly 40 squash-merged PRs, 8 versioned releases, and 23 schema migrations in the first ~6 months — without giving up CI gates, staged rollouts, or backups
+- Net effect: one person ships at the cadence of a small team — 80+ squash-merged PRs, 48 versioned releases, and 36 schema migrations since launch in January 2026 — without giving up CI gates, staged rollouts, or backups
 
 I believe this is what senior engineering looks like now: the leverage of AI with the judgment and guardrails of an experienced engineer.
 
 ## Selected engineering highlights
 
+- **Unified checkout** — replaced two parallel purchase paths with one orders/entitlements ledger, backing coupons, à-la-carte add-ons, and admin refunds
 - **Booking system** — admin-managed availability slots as the source of truth, calendar integration for meeting creation, timezone-safe slot rendering, paid checkout
+- **Programmatic SEO push** — airline profile pages, salary/training guides, per-guide FAQPage schema driven by Keyword Planner data, sitemap/schema hygiene fixes from Search Console findings
 - **Auth onboarding** — auto-login signup, email verification flow, edge-middleware auth redirects, and a payment/signup race-condition fix
 - **Email deliverability** — moved auth email to dedicated SMTP (Resend), added CAPTCHA + address validation after a bounce-rate warning; deliverability restored
+- **Full-codebase security hardening pass** — self-directed review and remediation, not tied to a single incident
 - **Analytics funnel** — PostHog + Clarity behind cookie consent, with conversion instrumentation feeding feature decisions
 - **Custom domain cutover** — apex-canonical DNS, auto-TLS, CAA records, zero-downtime switch
 
