@@ -33,7 +33,9 @@ Real product, real paying members, real production traffic — not a portfolio d
 | Hosting & CI/CD | **Vercel + GitHub Actions** | Preview deployments per branch; gated production migration job |
 | Payments | **Razorpay (INR) + PayPal (USD)** | Multi-gateway, multi-currency billing with webhook-driven entitlements; Stripe (USD) integration built and staged, pending gateway account approval |
 | Email | **Resend (SMTP for auth + transactional)** + Turnstile CAPTCHA & email validation to protect deliverability |
-| Analytics | **PostHog + Microsoft Clarity** behind a cookie-consent banner |
+| Analytics | **PostHog + Microsoft Clarity** behind a cookie-consent banner, plus Vercel Analytics & Speed Insights |
+| UI & motion | **Tailwind v4 + base-ui/shadcn primitives**, Framer Motion + GSAP + Lenis for scroll/motion, MDX + react-markdown for long-form content |
+| Testing | **Vitest (unit) + Playwright (E2E) + Testing Library** — 90% line-coverage floor enforced by Codecov on every PR, plus a local pre-commit gate |
 | AI workflow | **Claude Code (Anthropic)** as an engineering partner across the entire SDLC — see below |
 
 ## Architecture
@@ -78,6 +80,13 @@ main              ──► production (PROD db)
 - **3-2-1 backup / disaster-recovery**: nightly encrypted `pg_dump`s to Cloudflare R2 via GitHub Actions, plus provider-side backups
 - Payment webhooks verified by signature; race conditions between checkout and entitlement handled idempotently
 
+### Testing & quality
+
+- **90% project-wide line-coverage floor** on Codecov (raised from 61% in a dedicated coverage push), plus a 70% target on newly-changed lines per PR
+- A **local Vitest threshold mirrors the CI gate** so a new branch fails fast at commit time instead of at the PR
+- Coverage was built **risk-first** — money, auth/access, and API-surface code hit 70%+ before the rest of the codebase was backfilled
+- Playwright E2E covers the critical user paths (auth, checkout, booking) on top of unit/component tests
+
 ### Payments & monetization
 
 - Freemium model with tier gating across 15+ surfaces (content truncation, locked previews, upgrade prompts)
@@ -104,6 +113,8 @@ I believe this is what senior engineering looks like now: the leverage of AI wit
 - **Auth onboarding** — auto-login signup, email verification flow, edge-middleware auth redirects, and a payment/signup race-condition fix
 - **Email deliverability** — moved auth email to dedicated SMTP (Resend), added CAPTCHA + address validation after a bounce-rate warning; deliverability restored
 - **Full-codebase security hardening pass** — self-directed review and remediation, not tied to a single incident
+- **Test coverage program** — took line coverage from 61% to a 90% Codecov-enforced floor, prioritized by risk (money/auth/API surface first) rather than chasing the number uniformly
+- **Shared component consolidation** — audited four dashboard pages that had drifted into near-duplicate row markup and replaced them with one `ListRow` component, so new pages reuse instead of re-diverging
 - **Analytics funnel** — PostHog + Clarity behind cookie consent, with conversion instrumentation feeding feature decisions
 - **Custom domain cutover** — apex-canonical DNS, auto-TLS, CAA records, zero-downtime switch
 
